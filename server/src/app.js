@@ -1,16 +1,47 @@
 import express from "express";
+import helmet from "helmet";
+import cors from "cors";
+import { rateLimit } from "express-rate-limit";
+import { requestLogger } from "./middlewares/requestLogger.js";
+import { notFoundHandler ,errorHandler } from "./middlewares/errorHandler.js";
 
 const app = express();
-app.use(express.json()); // Lets Express read incoming JSON bodies
 
-// GET route example:
-// req = incoming request data, res = object used to send back a reply
-app.get("/api/health", (req, res) => {
-  res.status(200).json({
-    status: "ok",
-    message: "SettleUp API is running" 
-  }
-  );
+// 1. security headers http
+app.use(helmet());
+// only allow our react frontend URL (cors)
+app.use(
+  cors({
+    origin:process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+
+//3. rate limiter (max 100 request per 15 min per ip)
+
+const limiter = rateLimit({
+  windowMs: 15*60*1000,
+  max:100,
+  message:{success:false,message:"Too many requests , please try again later."},
 });
+app.use("/api",limiter);
+
+//4. Body parser with size limit + request Logger
+
+app.use(express.json({limit:"16kb"}));
+app.use(requestLogger);
+
+//5. routes
+
+app.get("/api/health",(req,res) => {
+  res.status(200).json({status:"ok",message:"SettleUp API is running"});
+});
+
+
+//6 Error handler always at bottom
+
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
