@@ -4,6 +4,7 @@ import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { notFoundHandler ,errorHandler } from "./middlewares/errorHandler.js";
+import authRoutes from "./routes/authRoutes.js";
 
 const app = express();
 
@@ -38,6 +39,7 @@ app.get("/api/health",(req,res) => {
   res.status(200).json({status:"ok",message:"SettleUp API is running"});
 });
 
+app.use("/api/auth",authRoutes);
 
 //6 Error handler always at bottom
 
