@@ -1,0 +1,91 @@
+import pool from "../db/pool.js";
+import AppError from "../utils/AppError.js";
+
+
+export const createGroup = async ({name ,userId}) => {
+  const client = await pool.connect();
+  try{
+    await client.query("BEGIN");
+
+    const groupResult = await client.query(
+      "INSERT INTO groups (name,created_by) VALUES($1, $2) RETURNING id , name, created_by,created_at",[name,userId]
+    );
+    const group = groupResult.rows[0];
+
+    await client.query(
+      "INSERT INTO group_members (group_id,user_id, role) VALUES ($1,$2,'admin')",[group.id,userId]
+    );
+
+    await client.query("COMMIT");
+    return group;
+  } catch(err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+};
+
+
+export const getUserGroups = async (userId) => {
+  const result = await pool.query(
+    'SELECT g.id,g.name,g.created_by,g.created_at,gm.role FROM groups g INNER JOIN group_members gm ON g.id = gm.group_id WHERE gm.user_id = $1 ORDER BY g.created_at DESC',[userId]
+  );
+  return result.rows;
+};
+
+
+export const getGroupById = async (groupId) => {
+  const [groupRes, membersRes] = await Promise.all([
+    pool.query(
+      "SELECT id, name, created_by, created_at FROM groups WHERE id = $1",
+      [groupId]
+    ),
+    pool.query(
+      `SELECT u.id, u.name, u.email, gm.role, gm.joined_at
+       FROM group_members gm
+       INNER JOIN users u ON gm.user_id = u.id
+       WHERE gm.group_id = $1
+       ORDER BY gm.joined_at ASC`,
+      [groupId]
+    ),
+  ]);
+
+  if (groupRes.rows.length === 0) {
+    throw new AppError("Group not found", 404);
+  }
+
+  return {
+    ...groupRes.rows[0],
+    members: membersRes.rows,
+  };
+};
+
+export const addMemberByEmail = async ({ groupId, email }) => {
+  // 1. Find user by email
+  const userRes = await pool.query(
+    "SELECT id, name, email FROM users WHERE email = $1",
+    [email]
+  );
+  if (userRes.rows.length === 0) {
+    throw new AppError("No user found with this email", 404);
+  }
+  const userToAdd = userRes.rows[0];
+
+  // 2. Check if already a member
+  const existing = await pool.query(
+    "SELECT 1 FROM group_members WHERE group_id = $1 AND user_id = $2",
+    [groupId, userToAdd.id]
+  );
+  if (existing.rows.length > 0) {
+    throw new AppError("User is already a member of this group", 409);
+  }
+
+  // 3. Insert as 'member'
+  await pool.query(
+    "INSERT INTO group_members (group_id, user_id, role) VALUES ($1, $2, 'member')",
+    [groupId, userToAdd.id]
+  );
+
+  return { ...userToAdd, role: "member" };
+};

@@ -5,7 +5,7 @@ import { rateLimit } from "express-rate-limit";
 import { requestLogger } from "./middlewares/requestLogger.js";
 import { notFoundHandler ,errorHandler } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
-
+import groupRoutes from "./routes/groupRoutes.js";
 const app = express();
 
 // 1. security headers http
@@ -40,7 +40,7 @@ app.get("/api/health",(req,res) => {
 });
 
 app.use("/api/auth",authRoutes);
-
+app.use("/api/groups",groupRoutes);
 //6 Error handler always at bottom
 
 app.use(notFoundHandler);
