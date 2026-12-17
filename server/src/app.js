@@ -6,6 +6,7 @@ import { requestLogger } from "./middlewares/requestLogger.js";
 import { notFoundHandler ,errorHandler } from "./middlewares/errorHandler.js";
 import authRoutes from "./routes/authRoutes.js";
 import groupRoutes from "./routes/groupRoutes.js";
+import expenseRoutes from "./routes/expenseRoutes.js";
 const app = express();
 
 // 1. security headers http
@@ -41,6 +42,7 @@ app.get("/api/health",(req,res) => {
 
 app.use("/api/auth",authRoutes);
 app.use("/api/groups",groupRoutes);
+app.use("/api/expenses", expenseRoutes);
 //6 Error handler always at bottom
 
 app.use(notFoundHandler);

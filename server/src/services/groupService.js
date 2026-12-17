@@ -29,7 +29,19 @@ export const createGroup = async ({name ,userId}) => {
 
 export const getUserGroups = async (userId) => {
   const result = await pool.query(
-    'SELECT g.id,g.name,g.created_by,g.created_at,gm.role FROM groups g INNER JOIN group_members gm ON g.id = gm.group_id WHERE gm.user_id = $1 ORDER BY g.created_at DESC',[userId]
+    `SELECT g.id, g.name, g.created_by, g.created_at, gm.role,
+       (SELECT COUNT(*)::int FROM group_members gm2 WHERE gm2.group_id = g.id) AS member_count,
+       (
+         COALESCE((SELECT SUM(e.amount_paise) FROM expenses e WHERE e.group_id = g.id AND e.paid_by = $1), 0)
+         - COALESCE((SELECT SUM(es.owed_paise) FROM expense_splits es INNER JOIN expenses e ON es.expense_id = e.id WHERE e.group_id = g.id AND es.user_id = $1), 0)
+         + COALESCE((SELECT SUM(s.amount_paise) FROM settlements s WHERE s.group_id = g.id AND s.from_user = $1), 0)
+         - COALESCE((SELECT SUM(s.amount_paise) FROM settlements s WHERE s.group_id = g.id AND s.to_user = $1), 0)
+       )::int AS my_balance_paise
+     FROM groups g
+     INNER JOIN group_members gm ON g.id = gm.group_id
+     WHERE gm.user_id = $1
+     ORDER BY g.created_at DESC`,
+    [userId]
   );
   return result.rows;
 };

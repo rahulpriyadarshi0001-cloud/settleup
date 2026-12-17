@@ -1,4 +1,8 @@
-import { createExpense } from "../services/expenseService.js";
+import {
+  createExpense,
+  deleteExpense,
+  getGroupExpenses,
+} from "../services/expenseService.js";
 
 export const createExpenseHandler = async (req, res, next) => {
   try {
@@ -12,6 +16,40 @@ export const createExpenseHandler = async (req, res, next) => {
       success: true,
       message: "Expense added successfully",
       data: { expense },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getGroupExpensesHandler = async (req, res, next) => {
+  try {
+    const result = await getGroupExpenses({
+      groupId: Number(req.params.id),
+      page: req.query.page,
+      limit: req.query.limit,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const deleteExpenseHandler = async (req, res, next) => {
+  try {
+    const deleted = await deleteExpense({
+      expenseId: Number(req.params.expenseId),
+      requesterId: req.user.id,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: "Expense deleted successfully",
+      data: { deleted },
     });
   } catch (err) {
     next(err);

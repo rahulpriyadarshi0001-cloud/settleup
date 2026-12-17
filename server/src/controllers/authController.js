@@ -1,4 +1,4 @@
-import { registerUser , loginUser} from "../services/authService.js"
+import { getUserById, loginUser, registerUser } from "../services/authService.js"
 
 export const register = async(req, res, next) => {
   try{
@@ -22,6 +22,18 @@ export const login = async(req, res, next) => {
       success: true,
       message:"user login successfully",
       data
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const getMe = async (req, res, next) => {
+  try {
+    const user = await getUserById(req.user.id);
+    res.status(200).json({
+      success: true,
+      data: { user },
     });
   } catch (err) {
     next(err);

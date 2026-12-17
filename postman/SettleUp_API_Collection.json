@@ -1,0 +1,153 @@
+{
+  "info": {
+    "name": "SettleUp API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete REST API collection for SettleUp (Auth, Groups, Expenses, Balances, Settlements)"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{authToken}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health", "auth": { "type": "noauth" } }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register User",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rahul\",\n  \"email\": \"rahul@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rahul@example.com\",\n  \"password\": \"password123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current User (/me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Groups",
+      "item": [
+        {
+          "name": "Create Group",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Goa Trip\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Groups",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups" }
+        },
+        {
+          "name": "Get Group By ID",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1" }
+        },
+        {
+          "name": "Add Member By Email",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/members",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"aman@example.com\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Expenses & Settlements",
+      "item": [
+        {
+          "name": "Add Equal Expense",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/expenses",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Goa Hotel\",\n  \"amountPaise\": 10000,\n  \"splitType\": \"EQUAL\",\n  \"participantIds\": [1, 2]\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Exact Expense",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/expenses",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Dinner\",\n  \"amountPaise\": 10000,\n  \"splitType\": \"EXACT\",\n  \"splits\": [\n    { \"userId\": 1, \"owedPaise\": 7000 },\n    { \"userId\": 2, \"owedPaise\": 3000 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Add Percent Expense",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/expenses",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Cab\",\n  \"amountPaise\": 10000,\n  \"splitType\": \"PERCENT\",\n  \"splits\": [\n    { \"userId\": 1, \"percent\": 30 },\n    { \"userId\": 2, \"percent\": 70 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Group Expenses (Paginated)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/expenses?page=1&limit=10" }
+        },
+        {
+          "name": "Get Balances & Simplified Debts",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/balances" }
+        },
+        {
+          "name": "Record Settlement",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/settlements",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUser\": 1,\n  \"amountPaise\": 5000\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Expense",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/expenses/1" }
+        }
+      ]
+    }
+  ]
+}

@@ -47,3 +47,14 @@ export const loginUser = async ({ email, password }) => {
     user: { id: user.id, name: user.name, email: user.email },
   };
 };
+
+export const getUserById = async (userId) => {
+  const result = await pool.query(
+    "SELECT id, name, email, created_at FROM users WHERE id = $1",
+    [userId]
+  );
+  if (result.rows.length === 0) {
+    throw new AppError("User not found", 404);
+  }
+  return result.rows[0];
+};
