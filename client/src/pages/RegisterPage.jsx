@@ -1,19 +1,22 @@
 import { Wallet } from "lucide-react";
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBanner } from "../components/ErrorBanner.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export const RegisterPage = () => {
   const { user, register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || "/";
+
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={redirectTo} replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -31,7 +34,7 @@ export const RegisterPage = () => {
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email: email.trim(), password });
-      navigate("/");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       setError({ message: err.message, errors: err.errors });
     } finally {
@@ -105,7 +108,11 @@ export const RegisterPage = () => {
 
         <p className="mt-5 text-center text-sm text-slate-400">
           Already registered?{" "}
-          <Link to="/login" className="font-semibold text-emerald-400 hover:underline">
+          <Link
+            to="/login"
+            state={{ from: location.state?.from }}
+            className="font-semibold text-emerald-400 hover:underline"
+          >
             Sign in
           </Link>
         </p>

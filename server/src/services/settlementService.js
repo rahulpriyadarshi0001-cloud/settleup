@@ -1,6 +1,9 @@
 import pool from "../db/pool.js";
 import AppError from "../utils/AppError.js";
+import { emitToGroup } from "../socket/index.js";
 import { simplifyDebts } from "../utils/debtSimplifier.js";
+import { logActivity } from "./activityService.js";
+import { postSystemMessage } from "./chatService.js";
 
 export const getGroupBalances = async (groupId) => {
   const [membersRes, paidRes, owedRes, settledOutRes, settledInRes, historyRes] =
@@ -16,7 +19,7 @@ export const getGroupBalances = async (groupId) => {
       pool.query(
         `SELECT paid_by AS user_id, COALESCE(SUM(amount_paise), 0)::int AS total_paid
          FROM expenses
-         WHERE group_id = $1
+         WHERE group_id = $1 AND deleted_at IS NULL
          GROUP BY paid_by`,
         [groupId]
       ),
@@ -24,7 +27,7 @@ export const getGroupBalances = async (groupId) => {
         `SELECT es.user_id, COALESCE(SUM(es.owed_paise), 0)::int AS total_owed
          FROM expense_splits es
          INNER JOIN expenses e ON es.expense_id = e.id
-         WHERE e.group_id = $1
+         WHERE e.group_id = $1 AND e.deleted_at IS NULL
          GROUP BY es.user_id`,
         [groupId]
       ),
@@ -72,7 +75,6 @@ export const getGroupBalances = async (groupId) => {
     const settlementsPaidPaise = outMap.get(m.user_id) || 0;
     const settlementsReceivedPaise = inMap.get(m.user_id) || 0;
 
-    // Net > 0 => others owe this user; Net < 0 => this user owes others
     const netPaise =
       totalPaidPaise - totalOwedPaise + settlementsPaidPaise - settlementsReceivedPaise;
 
@@ -97,14 +99,23 @@ export const getGroupBalances = async (groupId) => {
   };
 };
 
-export const recordSettlement = async ({ groupId, fromUser, toUser, amountPaise }) => {
+export const recordSettlement = async ({
+  groupId,
+  requesterId,
+  fromUser,
+  toUser,
+  amountPaise,
+}) => {
   if (fromUser === toUser) {
     throw new AppError("Cannot record a settlement with yourself", 400);
   }
 
   const usersToCheck = [fromUser, toUser];
   const memberCheck = await pool.query(
-    "SELECT user_id FROM group_members WHERE group_id = $1 AND user_id = ANY($2::int[])",
+    `SELECT gm.user_id, u.name
+     FROM group_members gm
+     INNER JOIN users u ON gm.user_id = u.id
+     WHERE gm.group_id = $1 AND gm.user_id = ANY($2::int[])`,
     [groupId, usersToCheck]
   );
 
@@ -112,12 +123,47 @@ export const recordSettlement = async ({ groupId, fromUser, toUser, amountPaise 
     throw new AppError("Both payer and receiver must be members of this group", 400);
   }
 
-  const result = await pool.query(
-    `INSERT INTO settlements (group_id, from_user, to_user, amount_paise)
-     VALUES ($1, $2, $3, $4)
-     RETURNING id, group_id, from_user, to_user, amount_paise, settled_at`,
-    [groupId, fromUser, toUser, amountPaise]
-  );
+  const nameMap = new Map(memberCheck.rows.map((r) => [r.user_id, r.name]));
+  const fromName = nameMap.get(fromUser) || "Member";
+  const toName = nameMap.get(toUser) || "Member";
 
-  return result.rows[0];
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `INSERT INTO settlements (group_id, from_user, to_user, amount_paise)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, group_id, from_user, to_user, amount_paise, settled_at`,
+      [groupId, fromUser, toUser, amountPaise]
+    );
+    const settlement = result.rows[0];
+    const summary = `${fromName} settled ₹${(amountPaise / 100).toFixed(2)} with ${toName}`;
+
+    await logActivity(client, {
+      groupId,
+      actorId: requesterId || fromUser,
+      action: "SETTLED",
+      entityType: "settlement",
+      entityId: settlement.id,
+      summary,
+      metadata: { fromUser, toUser, amountPaise },
+    });
+
+    await client.query("COMMIT");
+
+    await postSystemMessage({
+      groupId,
+      actorId: requesterId || fromUser,
+      body: summary,
+    });
+    emitToGroup(groupId, "group_updated", { groupId });
+
+    return settlement;
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 };

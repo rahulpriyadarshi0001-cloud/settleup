@@ -1,0 +1,16 @@
+{
+  "name": "SettleUp — Group Expense Splitter & Live Chat",
+  "short_name": "SettleUp",
+  "description": "Split group bills, chat in real time, scan receipts, and settle via 1-Tap UPI.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/vite.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

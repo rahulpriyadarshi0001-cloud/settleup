@@ -1,18 +1,21 @@
 import { Wallet } from "lucide-react";
 import { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ErrorBanner } from "../components/ErrorBanner.jsx";
 import { useAuth } from "../context/AuthContext.jsx";
 
 export const LoginPage = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const redirectTo = location.state?.from?.pathname || "/";
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
 
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={redirectTo} replace />;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,7 +29,7 @@ export const LoginPage = () => {
     setSubmitting(true);
     try {
       await login({ email: email.trim(), password });
-      navigate("/");
+      navigate(redirectTo, { replace: true });
     } catch (err) {
       setError({ message: err.message, errors: err.errors });
     } finally {
@@ -43,7 +46,7 @@ export const LoginPage = () => {
           </div>
           <h1 className="text-2xl font-extrabold text-slate-100">Welcome back to SettleUp</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Track shared expenses &amp; simplify group settlements
+            Track shared expenses, chat &amp; simplify settlements
           </p>
         </div>
 
@@ -64,9 +67,14 @@ export const LoginPage = () => {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Password
-            </label>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Password
+              </label>
+              <Link to="/forgot-password" className="text-xs font-semibold text-emerald-400 hover:underline">
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               value={password}
@@ -87,7 +95,11 @@ export const LoginPage = () => {
 
         <p className="mt-5 text-center text-sm text-slate-400">
           Don&apos;t have an account?{" "}
-          <Link to="/register" className="font-semibold text-emerald-400 hover:underline">
+          <Link
+            to="/register"
+            state={{ from: location.state?.from }}
+            className="font-semibold text-emerald-400 hover:underline"
+          >
             Create one
           </Link>
         </p>

@@ -1,5 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { fetchMeApi, loginUserApi, registerUserApi } from "../api/authApi.js";
+import {
+  fetchMeApi,
+  loginUserApi,
+  registerUserApi,
+  updateProfileApi,
+} from "../api/authApi.js";
 import {
   getStoredToken,
   setStoredToken,
@@ -61,8 +66,14 @@ export const AuthProvider = ({ children }) => {
     return login({ email: payload.email, password: payload.password });
   };
 
+  const updateProfile = async (payload) => {
+    const res = await updateProfileApi(payload);
+    setUser(res.data.user);
+    return res.data.user;
+  };
+
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, updateProfile }}>
       {children}
     </AuthContext.Provider>
   );

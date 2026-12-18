@@ -144,8 +144,189 @@
           }
         },
         {
-          "name": "Delete Expense",
+          "name": "Edit Expense",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/expenses/1",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Updated Dinner\",\n  \"amountPaise\": 12000,\n  \"splitType\": \"EQUAL\",\n  \"participantIds\": [1, 2]\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete Expense (Soft Delete)",
           "request": { "method": "DELETE", "url": "{{baseUrl}}/api/expenses/1" }
+        }
+      ]
+    },
+    {
+      "name": "V2 Invites, Chat, Activity & Support",
+      "item": [
+        {
+          "name": "Create Shareable Group Invite",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/groups/1/invites" }
+        },
+        {
+          "name": "Preview Invite (Public)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/invites/{{inviteToken}}" }
+        },
+        {
+          "name": "Accept Invite & Join Group",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/invites/{{inviteToken}}/join" }
+        },
+        {
+          "name": "Get Group Activity Audit Log",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/activity" }
+        },
+        {
+          "name": "Get Group Chat Messages",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/messages" }
+        },
+        {
+          "name": "Send Group Chat Message",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/messages",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Did this include tip?\",\n  \"replyToExpenseId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rahul@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"password\": \"NewStrongPass123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create Support Ticket",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/support/tickets",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"EXPENSE_DISPUTE\",\n  \"subject\": \"Split mismatch check\",\n  \"message\": \"Need assistance reviewing last dinner expense.\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get My Support Tickets",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/support/tickets" }
+        }
+      ]
+    },
+    {
+      "name": "V2.3-V2.5 Payments, OCR, Analytics, Nudges & Recurring",
+      "item": [
+        {
+          "name": "Update Profile & UPI ID",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"upiId\": \"rahul@okaxis\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Multi-Currency FX Rates",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/fx-rates" }
+        },
+        {
+          "name": "AI Receipt OCR Scanner",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/expenses/scan-receipt",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rawTextHint\": \"Paneer Tikka 320\\nBiryani 420\\nGST 37\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create UPI Intent Payment Order",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/payments/create-order",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "pay-order-001" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUser\": 1,\n  \"amountPaise\": 45000,\n  \"provider\": \"UPI_INTENT\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm UPI Payment with UTR",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/payments/1/confirm-upi",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"utrRef\": \"432198765432\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send Friendly Nudge",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/nudges",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"toUserId\": 2,\n  \"amountPaise\": 45000\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Group Analytics",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/analytics" }
+        },
+        {
+          "name": "Export Group Ledger CSV",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/groups/1/expenses/export" }
+        },
+        {
+          "name": "Create Recurring Monthly Bill",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/groups/1/recurring",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Flat Wi-Fi\",\n  \"category\": \"Utilities\",\n  \"amountPaise\": 99900,\n  \"splitType\": \"EQUAL\",\n  \"participantIds\": [1, 2],\n  \"interval\": \"MONTHLY\",\n  \"startNow\": true\n}"
+            }
+          }
         }
       ]
     }

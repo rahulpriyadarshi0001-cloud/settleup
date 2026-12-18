@@ -16,6 +16,7 @@ export const createSettlementHandler = async (req, res, next) => {
   try {
     const settlement = await recordSettlement({
       groupId: Number(req.params.id),
+      requesterId: req.user.id,
       fromUser: req.body.fromUser || req.user.id,
       toUser: req.body.toUser,
       amountPaise: req.body.amountPaise,
